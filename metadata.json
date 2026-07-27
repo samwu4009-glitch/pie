@@ -1,0 +1,6 @@
+{
+  "name": "Lumina PIE",
+  "description": "High-end editorial IELTS reading analyzer deconstructing academic passages with the PIE logic matrix, WebGL glass prism interaction, and linguistic insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

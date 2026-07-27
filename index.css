@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F7F6F2;
+    color: #2A2A2A;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-serif-editorial {
+    font-family: 'Newsreader', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  }
+}
+
+.font-display {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.bg-paper {
+  background-color: #F7F6F2;
+}
+
+.bg-paper-card {
+  background-color: #FAF9F5;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #E2DDD5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C8C2B7;
+}
+
+/* Glassmorphism lens effects */
+.glass-lens {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Dancing / Singing Energetic Button Animation */
+@keyframes dance-bounce-wobble {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  15% {
+    transform: translateY(-8px) scale(1.04, 0.96) rotate(-3deg);
+  }
+  30% {
+    transform: translateY(2px) scale(0.97, 1.03) rotate(3deg);
+  }
+  45% {
+    transform: translateY(-12px) scale(1.06, 0.94) rotate(-2deg);
+  }
+  60% {
+    transform: translateY(0) scale(0.98, 1.02) rotate(2deg);
+  }
+  75% {
+    transform: translateY(-5px) scale(1.02, 0.98) rotate(-1deg);
+  }
+}
+
+@keyframes float-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 25px rgba(255, 255, 255, 0.4), 0 0 50px rgba(255, 255, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 45px rgba(255, 255, 255, 0.8), 0 0 80px rgba(232, 180, 184, 0.6);
+  }
+}
+
+.animate-pie-dance {
+  animation: dance-bounce-wobble 2.4s infinite cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+.animate-glow-pulse {
+  animation: float-pulse-glow 3s infinite ease-in-out;
+}
+
+/* Smooth Fade Effects */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fadeOut {
+  animation: fadeOut 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Print and PDF Export Optimization */
+@media print {
+  header,
+  nav,
+  .no-pdf,
+  [data-html2canvas-ignore="true"] {
+    display: none !important;
+  }
+
+  body {
+    background-color: #F7F6F2 !important;
+    color: #2A2A2A !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #lumina-export-matrix,
+  #pie-matrix-export-container {
+    background-color: #FAF9F5 !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
+
+
