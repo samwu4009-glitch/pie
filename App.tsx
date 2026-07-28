@@ -8,8 +8,8 @@ import { HeroInput } from './components/HeroInput';
 import { PIEMatrixView } from './components/PIEMatrixView';
 import { LinguisticSidePanel } from './components/LinguisticSidePanel';
 import { SAMPLE_PASSAGES } from './data/samplePassages';
-import { PassageAnalysisResult, SentenceAnalysis } from './types';
-import { ArrowLeft, Download, FileText, Loader2 } from 'lucide-react';
+import { PassageAnalysisResult } from './types';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 
 // 3D Side-Swipe (Flip) Page Transition Variants
 const pageVariants = {
@@ -81,14 +81,12 @@ export default function App() {
 
       const element = document.getElementById('lumina-export-matrix') || document.getElementById('pie-matrix-export-container');
       if (!element) {
-        console.warn('Export element not found, using window.print()');
         window.print();
         setIsExportingPdf(false);
         return;
       }
 
       if (!html2pdf) {
-        console.warn('html2pdf not ready, using window.print() fallback');
         window.print();
         setIsExportingPdf(false);
         return;
@@ -104,11 +102,9 @@ export default function App() {
           logging: false,
           backgroundColor: '#F7F6F2',
           onclone: (clonedDoc: Document) => {
-            // 1. Remove all <style> and <link> elements from clonedDoc to prevent html2canvas from parsing Tailwind v4 CSS rules containing oklab/oklch
             const styleAndLinkElements = clonedDoc.querySelectorAll('style, link[rel="stylesheet"]');
             styleAndLinkElements.forEach((el) => el.remove());
 
-            // 2. Find live container and cloned container
             const originalContainer = document.getElementById('lumina-export-matrix') || document.getElementById('pie-matrix-export-container');
             const clonedContainer = clonedDoc.getElementById('lumina-export-matrix') || clonedDoc.getElementById('pie-matrix-export-container');
 
@@ -118,7 +114,6 @@ export default function App() {
             };
 
             if (originalContainer && clonedContainer) {
-              // Freeze live computed styles onto cloned nodes (getComputedStyle resolves CSS variables and oklab/oklch to standard rgb/rgba strings)
               const liveElements = [originalContainer, ...Array.from(originalContainer.querySelectorAll('*'))];
               const clonedElements = [clonedContainer, ...Array.from(clonedContainer.querySelectorAll('*'))];
 
@@ -126,8 +121,6 @@ export default function App() {
                 const clonedNode = clonedElements[i];
                 if (liveNode instanceof HTMLElement && clonedNode instanceof HTMLElement) {
                   const cs = window.getComputedStyle(liveNode);
-
-                  // Layout & Dimensions
                   clonedNode.style.display = cs.display;
                   clonedNode.style.flexDirection = cs.flexDirection;
                   clonedNode.style.alignItems = cs.alignItems;
@@ -137,8 +130,6 @@ export default function App() {
                   clonedNode.style.width = cs.width;
                   clonedNode.style.height = cs.height;
                   clonedNode.style.maxWidth = cs.maxWidth;
-
-                  // Typography & Spacing
                   clonedNode.style.fontFamily = cs.fontFamily;
                   clonedNode.style.fontSize = cs.fontSize;
                   clonedNode.style.fontWeight = cs.fontWeight;
@@ -150,19 +141,11 @@ export default function App() {
                   clonedNode.style.margin = cs.margin;
                   clonedNode.style.borderRadius = cs.borderRadius;
                   clonedNode.style.opacity = cs.opacity;
-
-                  // Resolved RGB/RGBA Colors
                   clonedNode.style.color = safeColor(cs.color, '#2A2A2A');
                   clonedNode.style.backgroundColor = safeColor(cs.backgroundColor, 'transparent');
                   clonedNode.style.borderColor = safeColor(cs.borderColor, '#E5E0D8');
-                  clonedNode.style.borderTopColor = safeColor(cs.borderTopColor, '#E5E0D8');
-                  clonedNode.style.borderRightColor = safeColor(cs.borderRightColor, '#E5E0D8');
-                  clonedNode.style.borderBottomColor = safeColor(cs.borderBottomColor, '#E5E0D8');
-                  clonedNode.style.borderLeftColor = safeColor(cs.borderLeftColor, '#E5E0D8');
                   clonedNode.style.borderWidth = cs.borderWidth;
                   clonedNode.style.borderStyle = cs.borderStyle;
-
-                  // Reset unsupported transforms/filters for clean PDF rendering
                   clonedNode.style.backdropFilter = 'none';
                   (clonedNode.style as any).webkitBackdropFilter = 'none';
                   clonedNode.style.transform = 'none';
@@ -175,17 +158,6 @@ export default function App() {
               clonedContainer.style.padding = '24px';
               clonedContainer.style.borderRadius = '24px';
             }
-
-            // 3. Final sanity pass across all elements in clonedDoc to scrub any leftover oklab/oklch strings
-            const allNodes = clonedDoc.querySelectorAll('*');
-            allNodes.forEach((node) => {
-              if (node instanceof HTMLElement) {
-                const styleAttr = node.getAttribute('style');
-                if (styleAttr && /ok(lab|lch)/i.test(styleAttr)) {
-                  node.setAttribute('style', styleAttr.replace(/ok(lab|lch)\s*\([^)]*\)/gi, '#2a2a2a'));
-                }
-              }
-            });
           }
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -193,48 +165,19 @@ export default function App() {
       };
 
       const pdfWorker = html2pdf().set(opt).from(element);
-
-      // 1. Primary method: html2pdf save
       await pdfWorker.save('Lumina_PIE_Analysis.pdf');
-
-      // 2. Programmatic local browser download trigger via Blob URL
-      try {
-        const pdfBlob = await pdfWorker.output('blob');
-        if (pdfBlob) {
-          const blobUrl = URL.createObjectURL(pdfBlob);
-
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = 'Lumina_PIE_Analysis.pdf';
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-
-          if (window.self !== window.top) {
-            window.open(blobUrl, '_blank');
-          }
-
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
-        }
-      } catch (blobErr) {
-        console.warn('Programmatic blob trigger notice:', blobErr);
-      }
     } catch (err) {
-      console.error('PDF export failed, triggering print fallback:', err);
+      console.error('PDF export failed:', err);
       window.print();
     } finally {
       setIsExportingPdf(false);
     }
   };
 
-  // Handle transitioning from Landing View to Analysis View
   const handleStartAnalysisView = () => {
     setCurrentView('analysis');
   };
 
-  // Handle selecting a precomputed sample passage
   const handleSelectSample = (sampleId: string) => {
     setCurrentView('analysis');
     setSelectedSampleId(sampleId);
@@ -246,7 +189,6 @@ export default function App() {
     }
   };
 
-  // Reset back to input screen in Analysis View
   const handleReset = () => {
     setAnalysisResult(null);
     setSelectedSampleId(null);
@@ -254,140 +196,111 @@ export default function App() {
     setErrorMessage(null);
   };
 
-  // Return to Landing View
   const handleReturnToLanding = () => {
     setCurrentView('landing');
     setAnalysisResult(null);
     setSelectedSampleId(null);
   };
 
-  // Local heuristic fallback generator if backend API is offline or without key
-  const createFallbackAnalysis = (text: string): PassageAnalysisResult => {
-    const rawParagraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0);
-    const formattedParagraphs = (rawParagraphs.length > 0 ? rawParagraphs : [text]).map((pText, pIndex) => {
-      // Split paragraph into sentences
-      const rawSentences = pText.match(/[^.!?]+[.!?]+/g) || [pText];
-      
-      const sentences: SentenceAnalysis[] = rawSentences.map((sText, sIndex) => {
-        const trimmed = sText.trim();
-        // Determine role based on position or heuristics
-        let role: 'point' | 'illustration' | 'evidence' = 'illustration';
-        let label = 'Illustration [I] • 阐述说明';
-        
-        if (sIndex === 0) {
-          role = 'point';
-          label = 'Point [P] • 核心观点';
-        } else if (/\b(for example|such as|for instance|specifically|trials|data|percent|demonstrate|show|indicate|excavation|century|year|\d+)\b/i.test(trimmed)) {
-          role = 'evidence';
-          label = 'Evidence [E] • 事实论据';
-        }
-
-        return {
-          id: `s-${pIndex}-${sIndex}`,
-          sentenceIndex: sIndex,
-          text: trimmed,
-          pieRole: role,
-          pieLabel: label,
-          confidence: 0.9,
-          explanation: `Analyzed as ${role.toUpperCase()} based on structural position and academic discourse indicators.`,
-          translation: `[Trans]: ${trimmed}`,
-          vocabularyIds: [],
-          collocationIds: []
-        };
-      });
-
-      return {
-        paragraphIndex: pIndex,
-        mainIdea: `Core theme of Paragraph ${pIndex + 1}`,
-        headingRecommendation: `Paragraph ${pIndex + 1}: Main Structural Theme`,
-        sentences
-      };
-    });
-
-    const wordCount = text.trim().split(/\s+/).length;
-
-    return {
-      title: text.substring(0, 45).trim() + '...',
-      topicCategory: 'Academic Discourse',
-      wordCount,
-      overallSummary: 'Comprehensive structural deconstruction of the provided reading passage into core argument claims (Point • 核心观点), supporting mechanisms (Illustration • 阐述说明), and empirical evidence (Evidence • 事实论据).',
-      readabilityLevel: 'IELTS Band 8.0 (Academic)',
-      paragraphs: formattedParagraphs,
-      vocabulary: [
-        {
-          id: 'v-fallback-1',
-          word: 'transformative',
-          phonetic: '/trænsˈfɔːrmətɪv/',
-          pos: 'adjective',
-          cefrLevel: 'C1',
-          definition: 'Causing a marked change in someone or something for the better.',
-          contextSentence: text.substring(0, 100),
-          synonyms: ['revolutionary', 'profound'],
-          translation: '具有变革意义的'
-        },
-        {
-          id: 'v-fallback-2',
-          word: 'substantial',
-          phonetic: '/səbˈstænʃl/',
-          pos: 'adjective',
-          cefrLevel: 'C1',
-          definition: 'Of considerable importance, size, or value.',
-          contextSentence: text.substring(0, 100),
-          synonyms: ['significant', 'considerable'],
-          translation: '大量的；实质性的'
-        }
-      ],
-      collocations: [
-        {
-          id: 'c-fallback-1',
-          collocation: 'empirical evidence',
-          type: 'Adjective + Noun',
-          explanation: 'Information acquired by observation or experimentation.',
-          exampleInPassage: text.substring(0, 80),
-          ieltsUsageTip: 'High-frequency collocation for Task 2 essays.',
-          translation: '实证证据'
-        }
-      ],
-      predictedQuestions: [
-        {
-          id: 'pq-f1',
-          questionType: 'Matching Headings',
-          description: 'Identify the primary theme of each paragraph section.',
-          targetSentenceIndices: [0],
-          sampleQuestion: 'Which heading best summarizes Paragraph 1?'
-        }
-      ]
-    };
-  };
-
-  // Handle custom passage analysis request via server API
+  // 【核心升级】前端直连 Google Gemini API 实时解析新段落
   const handleAnalyzePassage = async (text: string) => {
     setIsAnalyzing(true);
     setErrorMessage(null);
     setSelectedSampleId(null);
 
     try {
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, targetLang }),
+      const { GoogleGenAI } = await import('@google/genai');
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+      
+      if (!apiKey) {
+        throw new Error("未检测到 VITE_GEMINI_API_KEY，请在 Netlify 后台的环境变量中配置您的 API Key。");
+      }
+
+      const ai = new GoogleGenAI({ 
+        apiKey,
+        dangerouslyAllowBrowser: true 
       });
 
-      const data = await response.json();
-
-      if (response.ok && data.success && data.result) {
-        setAnalysisResult(data.result);
-        setSelectedSentenceId(null);
-      } else {
-        // Fallback to local heuristic analyzer if API key is not present or error
-        console.warn("Using local heuristic parser:", data.error);
-        const fallback = createFallbackAnalysis(text);
-        setAnalysisResult(fallback);
+      const prompt = `你是一个顶级的英语学术和雅思语言分析专家。请对以下英文段落进行深度结构化解析，翻译成${targetLang}。
+      必须严格以纯 JSON 格式返回（绝对不要包含任何 markdown 代码块标记，如 \`\`\`json 或 \`\`\`）：
+      {
+        "title": "简短的文章标题提取（不超过30个字）",
+        "topicCategory": "学术领域分类",
+        "wordCount": 100,
+        "overallSummary": "整段文章的宏观中文摘要与 PIE 结构精要",
+        "readabilityLevel": "难度评估（如 IELTS Band 8.0）",
+        "paragraphs": [
+          {
+            "paragraphIndex": 0,
+            "mainIdea": "本段核心主旨",
+            "headingRecommendation": "段落小标题推荐",
+            "sentences": [
+              {
+                "id": "s-0-0",
+                "sentenceIndex": 0,
+                "text": "原句英文",
+                "pieRole": "point",
+                "pieLabel": "Point [P] • 核心观点",
+                "confidence": 0.95,
+                "explanation": "结构与考点解析",
+                "translation": "精致地道的翻译"
+              }
+            ]
+          }
+        ],
+        "vocabulary": [
+          {
+            "id": "v-1",
+            "word": "高阶词汇",
+            "phonetic": "/音标/",
+            "pos": "词性",
+            "cefrLevel": "C1",
+            "definition": "英文释义",
+            "contextSentence": "句中的原句",
+            "synonyms": ["同义词"],
+            "translation": "中文释义"
+          }
+        ],
+        "collocations": [
+          {
+            "id": "c-1",
+            "collocation": "高级词伙",
+            "type": "搭配类型",
+            "explanation": "搭配用法解析",
+            "exampleInPassage": "例句",
+            "ieltsUsageTip": "写作/阅读高频提示",
+            "translation": "中文翻译"
+          }
+        ],
+        "predictedQuestions": [
+          {
+            "id": "pq-1",
+            "questionType": "Matching Headings",
+            "description": "考点题型描述",
+            "targetSentenceIndices": [0],
+            "sampleQuestion": "样题示例"
+          }
+        ]
       }
+
+      待分析的英文段落：
+      ${text}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+
+      const responseText = response.text.trim();
+      const cleanJsonStr = responseText.replace(/^```json\s*([\s\S]*?)\s*```$/, '$1').replace(/^```\s*([\s\S]*?)\s*```$/, '$1');
+      
+      const parsedResult = JSON.parse(cleanJsonStr);
+      setAnalysisResult(parsedResult);
+      setSelectedSentenceId(null);
+
     } catch (err: any) {
-      console.warn("Network issue, defaulting to local analysis:", err);
-      const fallback = createFallbackAnalysis(text);
-      setAnalysisResult(fallback);
+      console.error("AI 分析失败:", err);
+      setErrorMessage("AI 智能分析遇到状况：" + (err.message || "请检查 API Key 配置"));
     } finally {
       setIsAnalyzing(false);
     }
@@ -424,24 +337,17 @@ export default function App() {
             className="w-full min-h-screen flex flex-col origin-center relative text-[#2A2A2A]"
             style={{ transformStyle: 'preserve-3d' }}
           >
-            {/* BACKGROUND LAYER 1: Nature Landscape Image underneath for visual continuity with Landing Page */}
             <div 
               className="fixed inset-0 bg-cover bg-center bg-no-repeat filter brightness-105 saturate-120 scale-105 pointer-events-none z-0"
               style={{
                 backgroundImage: `url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=85')`,
               }}
             />
-
-            {/* BACKGROUND LAYER 2: Heavy Frosted Glass Overlay ("Transparent Parchment Floating over Nature") */}
             <div className="fixed inset-0 bg-[#FAF9F5]/85 backdrop-blur-3xl pointer-events-none z-0" />
 
-            {/* Dynamic 3D Floating Prisms Background */}
             <FloatingPrisms3D />
-
-            {/* 3D Mouse-Tracking Refractive Glass Lens Background */}
             <MouseTrackingGlassLens />
 
-            {/* Top Navigation Header */}
             <div className="relative z-10">
               <Header
                 onSelectSample={handleSelectSample}
@@ -455,10 +361,8 @@ export default function App() {
               />
             </div>
 
-            {/* Main Analysis View Container */}
             <main className="relative z-10 flex-1">
               {!analysisResult ? (
-                /* Sub-View A: Input Section */
                 <div className="animate-fadeIn">
                   <HeroInput
                     onAnalyze={handleAnalyzePassage}
@@ -469,10 +373,7 @@ export default function App() {
                   />
                 </div>
               ) : (
-                /* Sub-View B: Editorial PIE Matrix & Linguistic Side Panel */
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-fadeIn">
-                  
-                  {/* Top Navigation Toolbar (Excluded from PDF) */}
                   <div className="flex items-center justify-between pb-6 mb-8 border-b border-[#E5E0D8]/80 no-pdf" data-html2canvas-ignore="true">
                     <div className="flex items-center space-x-3 sm:space-x-5">
                       <button
@@ -482,9 +383,7 @@ export default function App() {
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>返回主页</span>
                       </button>
-
                       <span className="text-[#E5E0D8]">|</span>
-
                       <button
                         onClick={handleReset}
                         className="inline-flex items-center space-x-1.5 text-xs font-bold tracking-widest uppercase text-[#2A2A2A] opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
@@ -498,7 +397,6 @@ export default function App() {
                         onClick={handleExportPdf}
                         disabled={isExportingPdf}
                         className="inline-flex items-center space-x-2 px-6 py-2.5 rounded-full border border-[#2A2A2A] text-xs font-bold tracking-widest uppercase text-[#2A2A2A] bg-white/90 hover:bg-[#2A2A2A] hover:text-[#F7F6F2] transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95 disabled:opacity-75 disabled:cursor-wait"
-                        title="Generate high-quality PDF of analysis results"
                       >
                         {isExportingPdf ? (
                           <>
@@ -515,9 +413,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Split Editorial Layout - Targeted for PDF Export */}
                   <div id="lumina-export-matrix" className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start p-2 sm:p-6 rounded-3xl bg-white/40 backdrop-blur-md border border-white/60 shadow-xl">
-                    {/* Left Main Article Canvas (PIE Matrix) */}
                     <div className="lg:col-span-8">
                       <PIEMatrixView
                         result={analysisResult}
@@ -526,8 +422,6 @@ export default function App() {
                         hoveredVocabOrCollocationWord={hoveredVocabOrCollocationWord}
                       />
                     </div>
-
-                    {/* Right Sidebar (Linguistic Craft) */}
                     <div className="lg:col-span-4">
                       <LinguisticSidePanel
                         result={analysisResult}
@@ -535,12 +429,10 @@ export default function App() {
                       />
                     </div>
                   </div>
-
                 </div>
               )}
             </main>
 
-            {/* Clean Minimalist Theme Footer */}
             <footer className="relative z-10 h-14 border-t border-[#E5E0D8] px-6 sm:px-12 flex items-center justify-between text-[9px] tracking-widest uppercase text-[#2A2A2A] opacity-40 font-semibold mt-16 bg-white/20 backdrop-blur-sm">
               <span>Lumina PIE Matrix v2.4</span>
               <span>P = Point (核心观点) • I = Illustration (阐述说明) • E = Evidence (事实论据)</span>
@@ -552,4 +444,3 @@ export default function App() {
     </div>
   );
 }
-
