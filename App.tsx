@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { LandingView } from './components/LandingView';
-import { MouseTrackingGlassLens } from './components/MouseTrackingGlassLens';
-import { FloatingPrisms3D } from './components/FloatingPrisms3D';
-import { Header } from './components/Header';
-import { HeroInput } from './components/HeroInput';
-import { PIEMatrixView } from './components/PIEMatrixView';
-import { LinguisticSidePanel } from './components/LinguisticSidePanel';
-import { SAMPLE_PASSAGES } from './data/samplePassages';
+import { LandingView } from './LandingView';
+import { MouseTrackingGlassLens } from './MouseTrackingGlassLens';
+import { FloatingPrisms3D } from './FloatingPrisms3D';
+import { Header } from './Header';
+import { HeroInput } from './HeroInput';
+import { PIEMatrixView } from './PIEMatrixView';
+import { LinguisticSidePanel } from './LinguisticSidePanel';
+import { SAMPLE_PASSAGES } from './samplePassages';
 import { PassageAnalysisResult, SentenceAnalysis } from './types';
 import { ArrowLeft, Download, FileText, Loader2 } from 'lucide-react';
 
